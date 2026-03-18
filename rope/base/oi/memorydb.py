@@ -114,8 +114,52 @@ class ScopeInfo(objectdb.ScopeInfo):
     def add_call(self, parameters, returned):
         self.call_info[parameters] = returned
 
+    # ------------------------------------------------------------------
+    # Pickle support (backward-compatible with previously saved files)
+    # ------------------------------------------------------------------
+
     def __getstate__(self):
         return (self.call_info, self.per_name)
 
     def __setstate__(self, data):
         self.call_info, self.per_name = data
+
+    # ------------------------------------------------------------------
+    # JSON support
+    # ------------------------------------------------------------------
+
+    def to_json(self):
+        """Serialise this :class:`ScopeInfo` to a JSON string.
+
+        The returned string can be stored as a human-readable alternative to
+        pickle and reconstructed with :meth:`from_json`.  The encoding uses
+        :mod:`rope.base.oi.serialize` VERSION_2 so that tuple keys in
+        ``call_info`` and tuple values in both dicts survive the round-trip
+        as tuples.
+        """
+        from rope.base.oi import serialize
+
+        return serialize.dumps((self.call_info, self.per_name))
+
+    @classmethod
+    def from_json(cls, json_str):
+        """Reconstruct a :class:`ScopeInfo` from a JSON string.
+
+        Parameters
+        ----------
+        json_str:
+            A string produced by :meth:`to_json`.
+
+        Returns
+        -------
+        ScopeInfo
+            A new :class:`ScopeInfo` instance with the same ``call_info`` and
+            ``per_name`` data as the original.
+        """
+        from rope.base.oi import serialize
+
+        call_info, per_name = serialize.loads(json_str)
+        obj = cls.__new__(cls)
+        obj.call_info = call_info
+        obj.per_name = per_name
+        return obj
